@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAR OFFC // DUAL DEPLOY V24</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+        :root { --pink: #ff007f; --cyan: #00f2ff; --dark: #000; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #000; color: #fff; font-family: 'Share Tech Mono', monospace; padding: 10px; }
+        
+        .wrapper { width: 100%; max-width: 450px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+        .header { text-align: center; font-size: 1.2rem; color: var(--pink); border: 1px solid var(--pink); padding: 10px; border-radius: 8px; text-shadow: 0 0 10px var(--pink); }
+        
+        /* VIDEO ZONE */
+        .v-box { width: 100%; border: 1px solid var(--pink); border-radius: 10px; overflow: hidden; background: #000; line-height: 0; }
+        #sar-video { width: 100%; height: auto; display: block; }
+        
+        /* PANEL */
+        .panel { background: rgba(15, 0, 7, 0.95); border: 1px solid var(--pink); border-radius: 12px; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+        
+        .tabs { display: flex; gap: 8px; }
+        .tab { flex: 1; padding: 10px; background: #111; border: 1px solid #333; color: #666; cursor: pointer; border-radius: 6px; text-align: center; font-size: 0.7rem; }
+        .tab.active { border-color: var(--pink); color: var(--pink); background: rgba(255, 0, 127, 0.1); }
+
+        input, textarea { width: 100%; background: #000; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 6px; outline: none; font-size: 0.8rem; font-family: inherit; }
+        input:focus, textarea:focus { border-color: var(--cyan); }
+        textarea { height: 180px; resize: none; }
+
+        /* FILE AREA */
+        .file-drop { border: 2px dashed #444; padding: 30px; border-radius: 8px; text-align: center; cursor: pointer; transition: 0.3s; }
+        .file-drop:hover { border-color: var(--pink); background: rgba(255, 0, 127, 0.05); }
+        .file-drop.has-file { border-color: var(--cyan); border-style: solid; }
+
+        .btn-launch { width: 100%; padding: 18px; background: var(--pink); color: #000; border: none; font-weight: bold; cursor: pointer; border-radius: 8px; font-size: 1.1rem; transition: 0.3s; }
+        .btn-launch:hover { background: #fff; box-shadow: 0 0 25px #fff; }
+
+        #log { font-size: 0.65rem; color: var(--cyan); text-align: center; margin-top: 5px; border-top: 1px solid #222; padding-top: 8px; min-height: 40px; }
+    </style>
+</head>
+<body onclick="unmute()">
+
+    <div class="wrapper">
+        <div class="header">SAR OFFC // V24 DUAL</div>
+
+        <div class="v-box">
+            <video id="sar-video" loop playsinline autoplay muted>
+                <source src="https://files.catbox.moe/ruc2t8.mp4" type="video/mp4">
+            </video>
+        </div>
+
+        <div class="panel">
+            <input type="text" id="p-name" placeholder="NAMA_PROJECT_VERCEL">
+            
+            <div class="tabs">
+                <div class="tab active" id="tab-code" onclick="sw('code')">TEKS HTML</div>
+                <div class="tab" id="tab-file" onclick="sw('file')">FILE HTML</div>
+            </div>
+
+            <div id="area-code">
+                <textarea id="p-code" placeholder="Paste kode HTML lu di sini..."></textarea>
+            </div>
+
+            <div id="area-file" style="display:none">
+                <div class="file-drop" id="drop-zone" onclick="document.getElementById('f-up').click()">
+                    <span id="f-label" style="color:#666">[ KLIK / CARI FILE .HTML ]</span>
+                </div>
+                <input type="file" id="f-up" accept=".html" style="display:none" onchange="handleFile(event)">
+            </div>
+
+            <button class="btn-launch" onclick="deploy()">LAUNCH PROJECT</button>
+            <div id="log">>> SYSTEM_READY_V24</div>
+        </div>
+    </div>
+
+<script>
+    const TOKEN = "Vcp_6peR04BRXO47uB2l0FbUm0IP2n6GYXqAsquP0QJAe4glJnBL6X1CZyfa";
+    const vid = document.getElementById('sar-video');
+    let fileContent = "";
+
+    function unmute() { vid.muted = false; vid.play(); }
+
+    function sw(m) {
+        document.getElementById('tab-code').classList.toggle('active', m==='code');
+        document.getElementById('tab-file').classList.toggle('active', m==='file');
+        document.getElementById('area-code').style.display = m==='code' ? 'block' : 'none';
+        document.getElementById('area-file').style.display = m==='file' ? 'block' : 'none';
+    }
+
+    function handleFile(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                fileContent = ev.target.result;
+                document.getElementById('f-label').innerText = "READY: " + file.name;
+                document.getElementById('drop-zone').classList.add('has-file');
+            };
+            reader.readAsText(file);
+        }
+    }
+
+    async function deploy() {
+        const name = document.getElementById('p-name').value.trim();
+        const log = document.getElementById('log');
+        let finalCode = "";
+
+        if (document.getElementById('tab-code').classList.contains('active')) {
+            finalCode = document.getElementById('p-code').value.trim();
+        } else {
+            finalCode = fileContent;
+        }
+
+        if (!name || !finalCode) return alert("Isi data atau pilih file dongo!");
+
+        log.innerText = ">> SYNCING TO VERCEL...";
+        
+        try {
+            const res = await fetch('https://api.vercel.com/v13/deployments', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: name,
+                    files: [{ file: 'index.html', data: finalCode }],
+                    projectSettings: { framework: null }
+                })
+            });
+
+            const data = await res.json();
+            if (data.url) {
+                log.innerHTML = `>> SUCCESS!<br><a href="https://${data.url}" target="_blank" style="color:white; font-weight:bold;">HTTPS://${data.url}</a>`;
+            } else {
+                log.innerText = ">> FAIL: " + (data.error ? data.error.message : "Cek Project Name!");
+            }
+        } catch (e) {
+            log.innerText = ">> FATAL ERROR: " + e.message;
+        }
+    }
+</script>
+</body>
+</html>
